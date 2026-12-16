@@ -1,6 +1,6 @@
 # Shop-Mall PRD v1
 
-> **术语映射**：本文采用 `docs/CONTEXT.md` 的口径（`hold` / `hold_stock` / `lock`）。如出现近义口语（待发货 / 预占 / 锁定库存），按该文件做语义映射。
+> **术语映射**：本文采用 `GLOSSARY.md` 的口径（`hold` / `hold_stock` / `lock`）。如出现近义口语（待发货 / 预占 / 锁定库存），按该文件做语义映射。
 >
 > **数值引用**：本文 AC 中凡涉及阈值 / 时限 / 上限均不重复数字，统一引用附录 A「常量与阈值」中的配置项原名。
 
@@ -132,7 +132,7 @@ shop-mall 是一个积分商城教学项目，覆盖买家小程序、管理后�
 - **Description**：作为买家，我想下单时库存与券被预占，避免超卖与券被他人抢用。
 - **Acceptance Criteria**：
   - [ ] 同事务内：`products.hold_stock += 数量`，`user_coupons.status = held` 并绑定订单
-  - [ ] 预占动作有锁顺序保护（见 `docs/CONTEXT.md` lock 与架构 `02-backend.md`）
+  - [ ] 预占动作有锁顺序保护（见 `GLOSSARY.md` lock 与架构 `02-backend.md`）
   - [ ] 任一商品可售数不足返回 422 并指出 product_id
   - [ ] 不写积分流水（流水留给支付）
 
@@ -201,7 +201,7 @@ shop-mall 是一个积分商城教学项目，覆盖买家小程序、管理后�
   - [ ] tab 与状态一一对应：全部 / 待支付 / 待发货 / 已发货 / 已完成 / 退款申请中 / 已退款 / 已取消
   - [ ] 倒序分页，每页 10 条
   - [ ] `cancelled` 订单在「已取消」tab 可见
-  - [ ] 状态枚举与 `docs/CONTEXT.md §1.2` 一致
+  - [ ] 状态枚举与 `GLOSSARY.md §1.2` 一致
 
 **US-405 订单详情**
 - **Description**：作为买家，我想看订单全貌（含快照与时间节点）。
@@ -428,7 +428,7 @@ shop-mall 是一个积分商城教学项目，覆盖买家小程序、管理后�
 | FR-15 | 支付他人订单返回 404 且不暴露资源存在性 | US-403-c |
 | FR-16 | 非 `pending_payment` 支付返回 409 | US-403-d |
 | FR-17 | 后台 ticker 周期扫描 `pending_payment` 订单，超 `ORDER_PAY_TIMEOUT_MINUTES` 置 `cancelled` 并释放 hold | US-408 |
-| FR-18 | 订单列表 8 个状态 tab 与 `CONTEXT.md §1.2` 一致 | US-404 |
+| FR-18 | 订单列表 8 个状态 tab 与 `GLOSSARY.md §1.2` 一致 | US-404 |
 | FR-19 | 订单详情展示快照不被后续变更覆盖 | US-405 |
 | FR-20 | 仅 `shipped` 订单可确认收货 | US-406 |
 | FR-21 | 退款申请仅 `paid` 订单可发起，其它状态 409 | US-407 / US-407-a |
@@ -509,7 +509,7 @@ shop-mall 是一个积分商城教学项目，覆盖买家小程序、管理后�
 
 ### 6.3 术语统一
 
-- 所有 US / FR / AC 用 `docs/CONTEXT.md` 口径（`hold` / `hold_stock` / `lock`）
+- 所有 US / FR / AC 用 `GLOSSARY.md` 口径（`hold` / `hold_stock` / `lock`）
 - 旧文档（`prd.md`）的「预占 / 锁定 / 锁定库存」按该文件做语义映射
 
 ## 7. Technical Considerations
@@ -535,11 +535,12 @@ shop-mall 是一个积分商城教学项目，覆盖买家小程序、管理后�
 
 ### 7.4 交付门禁（N-008）
 
-PR 触发 CI 四道检查：
-1. OpenAPI 契约一致性（`make contract-check` → `tools/openapi/` 下的 generate.ts / redocly.yaml / test/）
+PR 触发 CI 五道检查：
+1. OpenAPI 契约一致性 + spec/contract 结构一致性（`make contract-check` + `make spec-check`）
 2. 后端全量测试（`go test ./...`）
 3. 前端构建 + 类型 + 单测（`make frontend-checks`）
-4. 迁移与镜像构建（迁移只向前，goose 无 down）
+4. 改动行覆盖率（diff-cover，只统计本 PR 改动行）
+5. 迁移与镜像构建（迁移只向前，goose 无 down）
 
 ### 7.5 已知约束
 
@@ -551,7 +552,7 @@ PR 触发 CI 四道检查：
 
 > 不承诺具体 QPS 或转化率（教学项目单实例部署）。以下为可观测的「系统健康」指标：
 
-- **SM-1** CI 四道闸门全绿（contract-check / go test / frontend / migration + image-build）
+- **SM-1** CI 五道闸门全绿（contract + spec-check / go test / frontend / coverage / migration + image-build）
 - **SM-2** 后端 26 包 + 后台任务配套测试全绿；并发集成测试覆盖：下单去重 / 支付去重 / 超时取消释放
 - **SM-3** Lighthouse a11y 100（管理后台 6 个核心页面）
 - **SM-4** 备份演练 `deploy/backup/drill.sh` RPO ≤ 1h / RTO ≤ 4h

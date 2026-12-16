@@ -33,15 +33,16 @@ make diff-coverage   # 改动行覆盖率，默认 COMPARE=origin/main FAIL_UNDE
 
 ## PR 门禁
 
-`main` 是保护分支，改动走 PR。CI 按改动路径过滤，未触及的门打印 fast pass 直接绿；`unknown` 兜底负责"改动落在所有清单之外"（新顶层目录、workflow 自身等），命中时四门全跑。
+`main` 是保护分支，改动走 PR。CI 按改动路径过滤，未触及的门打印 fast pass 直接绿；`unknown` 兜底负责"改动落在所有清单之外"（新顶层目录、workflow 自身等），命中时五门全跑（两个 workflow 各有一份兜底）。
 
 | Job | 触发路径 | 内容 |
 |---|---|---|
-| contract | `docs/api/**`、`tools/openapi/**`、两端 `generated/**`、workspace 安装面 | `make contract-check` |
+| contract | `docs/api/**`、`tools/openapi/**`、两端 `generated/**`、workspace 安装面；spec 面 `specs/**`、`tools/spec/**`、`backend/tests/**`、`miniapp/test/**`、`admin/test/**` | `make contract-check` + `make spec-check`（spec/contract 结构一致性并入本门） |
 | backend | `backend/**` | gofmt、govulncheck、`go test -race ./...` |
-| frontend | `admin/**`、`miniapp/**` | 两端 test 与 build |
+| frontend | `admin/**`、`miniapp/**`、workspace 安装面 | 两端 test 与 build |
 | coverage | `backend/**`、`tools/coverage/**`、Makefile | diff-cover，改动行 ≥ 80% |
-| unknown | 上述之外的一切 | 四门全跑 |
+| deployment | `backend/**`、`deploy/**`、`tools/deploy/**`、Makefile（在 `release-artifacts.yml`，同挂 PR 触发） | compose/迁移配置校验 + 迁移演练 + 后端镜像构建（push main 才发布产物） |
+| unknown | 上述之外的一切 | 五门全跑（两个 workflow 各有兜底） |
 
 paths-filter 用 `predicate-quantifier: some-with-excludes`，改 workflow 时保持这个值——默认的 `some` 会把负向模式反转成恒真的正向匹配器，让 unknown 兜底永真、短路分支永不触发。
 
@@ -58,6 +59,20 @@ paths-filter 用 `predicate-quantifier: some-with-excludes`，改 workflow 时�
 - `docs/proposals/` — 变更提案，按模块分目录。
 - `specs/` — 行为契约与交付清单，一能力块一目录。
 - `docs/ops/` — 运维手册。
+
+## Agent skills
+
+### Issue tracker
+
+Issues 记录在本仓库的 GitHub Issues（`qinsheng3177/shop-mall`），全部操作走 `gh` CLI。See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+五个 triage 角色沿用默认标签名：`needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `wontfix`。See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+single-context：全仓库共用根目录 `GLOSSARY.md`，架构决定放 `docs/adr/`。See `docs/agents/domain.md`.
 
 ## 工作约定
 
