@@ -56,7 +56,7 @@
 ## 术语：占用词根统一为 hold，lock 保留给行级并发控制
 
 - 决策：业务占用一律用 hold——库存侧字段为 `hold_stock`（不用 `locked_stock`），券侧的占用态枚举为 `held`（不用 `locked`）。`lock` 一词专指数据库行级并发控制，不用于业务层。
-- 为什么：券的占用态与库存的占用数是同一类概念，必须共用一个词。`docs/CONTEXT.md` 1.1 已把 `lock` 定义为「是机制而非业务动作；不暴露给业务层 API」；若把券状态命名为 `locked`、库存列命名为 `locked_stock`，业务层的"占用"就被命名成了数据库机制，读文档的人会以为业务层需要管行级锁。两侧当时均零实现（后端无该列，券域未开工），改动零迁移成本。
+- 为什么：券的占用态与库存的占用数是同一类概念，必须共用一个词。`GLOSSARY.md` 1.1 已把 `lock` 定义为「是机制而非业务动作；不暴露给业务层 API」；若把券状态命名为 `locked`、库存列命名为 `locked_stock`，业务层的"占用"就被命名成了数据库机制，读文档的人会以为业务层需要管行级锁。两侧当时均零实现（后端无该列，券域未开工），改动零迁移成本。
 - 选型记录：另一条路是反向统一到 lock（把 `hold_stock` 改成 `locked_stock`，只动 6 处，比正向前少一半行数），弃用理由是行数省下的成本不在点上——它要推翻 1.1 那条刻意的建模边界，且会让「锁」在业务层重新变得歧义。
 - 边界：中文「锁定库存」作为 `hold_stock` 的近义口语仍可在行文出现；裸「锁定」不再表示占用，只指 1.1 的行级并发控制机制。券端点尚未进 `docs/api/openapi.yaml`，券的契约源暂为 `docs/architecture/07-coupon-pay-lifecycle.md` §5。
 
@@ -79,3 +79,10 @@
 - 为什么：失败审计要落在权限拒绝这条路径上，而闸门在 handler 之前短路，域内没有任何代码能写它——全仓现有的失败审计写入点全在各自 handler/usecase 内，权限拒绝留痕是头一例。把机制做进共享闸门，省掉每个新管理路由重写一遍；用参数化描述符把"闸门不认识领域"这条边界补回来；只让券域启用，则其他管理域的拒绝行为零变化，改动不越出当时那份 contract 的范围。
 - 代价：多一层接口——`DeniedAuditor` 定义在 middleware 消费侧、实现在券域，每加一个需要留痕的路由都要显式接入并给描述符，忘记接入时的表现是静默不审计。
 - 边界：`middleware` 保持零数据库依赖；审计写入是 best-effort，出错只记日志，不改变 403 响应。
+
+## 词汇表：docs/CONTEXT.md 改名移位为根目录 GLOSSARY.md
+
+- 决策：唯一词汇表由 `docs/CONTEXT.md` 改名并移位为根目录 `GLOSSARY.md`，全仓 6 处旧名引用同步更新（`docs/prd.md` 5 处、本文件 1 处）；`docs/agents/domain.md` 记录 single-context 布局结论供技能消费。
+- 为什么：接入 matt-pocock skills 套件，新版技能只认根目录的 `GLOSSARY.md` / `GLOSSARY-MAP.md`（旧名 CONTEXT.md 不再识别），`/domain-modeling` 等技能按「根目录 GLOSSARY.md」读取术语。本仓库按 single-context 布局拍板（全仓共用一份词汇表，架构决定另落 `docs/adr/`），改名移位让技能与仓库既有词汇表共用同一份真相，不在两处维护。
+- 代价：指向旧路径的仓库外引用（历史 PR 描述、聊天记录里的 `docs/CONTEXT.md` 链接）会失效，靠 `docs/agents/domain.md` 的溯源说明兜底；git 历史经 rename 检测保留，追历史需 `git log --follow GLOSSARY.md`。
+- 边界：文件内容一字未动，仍只放词汇（不写 US / AC / FR / 实现细节）；「本表新增术语须在 decision-log 留一条决策记录」的既有规则不变。
